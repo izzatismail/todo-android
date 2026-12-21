@@ -1,0 +1,25 @@
+# Gradle / Android build output
+.gradle/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+# Per-machine files (contain local SDK paths; never commit)
+local.properties
+# IDE
+.idea/
+*.iml
+.DS_Store
+# Secrets and signing material (this app needs none)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+# Logs and generated reports
+*.log
+hs_err_pid*
