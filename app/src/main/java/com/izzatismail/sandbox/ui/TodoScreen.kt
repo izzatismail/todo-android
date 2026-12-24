@@ -1,0 +1,254 @@
+package com.izzatismail.sandbox.ui
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.izzatismail.sandbox.R
+import com.izzatismail.sandbox.data.TodoItem
+
+const val INPUT_TAG = "todo-input"
+
+@Composable
+fun TodoScreen(viewModel: TodoViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    TodoScreen(state, viewModel::add, viewModel::toggle, viewModel::delete)
+}
+
+@Composable
+fun TodoScreen(
+    state: TodoUiState,
+    onAdd: (String) -> Boolean,
+    onToggle: (Long) -> Unit,
+    onDelete: (Long) -> Unit
+) {
+    val input = rememberTextFieldState()
+    val inputFocus = remember { FocusRequester() }
+
+    fun submit() {
+        if (onAdd(input.text.toString())) input.clearText()
+        inputFocus.requestFocus()
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // safeDrawing covers the system bars, display cutouts and the on-screen keyboard.
+        BoxWithConstraints(
+            modifier = Modifier.safeDrawingPadding(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val sidePadding = if (maxWidth >= 600.dp) 24.dp else 16.dp
+            Box(modifier = Modifier.padding(horizontal = sidePadding, vertical = 16.dp)) {
+                Column(modifier = Modifier.widthIn(max = 480.dp).fillMaxSize()) {
+                    Text(
+                        text = stringResource(R.string.title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    if (state.loadFailed) Notice(stringResource(R.string.notice_load_failed))
+                    if (state.saveFailed) Notice(stringResource(R.string.notice_save_failed))
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            state = input,
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(inputFocus)
+                                .testTag(INPUT_TAG),
+                            placeholder = { Text(stringResource(R.string.input_placeholder)) },
+                            inputTransformation = InputTransformation.maxLength(
+                                TodoViewModel.MAX_TEXT_LENGTH
+                            ),
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            // The default action is not run, so the keyboard stays open.
+                            onKeyboardAction = { submit() },
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        Button(
+                            onClick = { submit() },
+                            modifier = Modifier.heightIn(min = 48.dp).focusOutline(),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(stringResource(R.string.add))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (state.isLoaded && state.items.isEmpty()) {
+                        MutedText(stringResource(R.string.empty_list))
+                    }
+                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                        items(state.items, key = { it.id }) { item ->
+                            TodoRow(
+                                item = item,
+                                onToggle = { onToggle(item.id) },
+                                onDelete = {
+                                    onDelete(item.id)
+                                    inputFocus.requestFocus()
+                                }
+                            )
+                        }
+                    }
+                    if (state.items.isNotEmpty()) {
+                        MutedText(
+                            text = stringResource(
+                                R.string.items_left,
+                                state.remaining,
+                                state.items.size
+                            ),
+                            modifier = Modifier
+                                .padding(top = 8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodoRow(item: TodoItem, onToggle: () -> Unit, onDelete: () -> Unit) {
+    val deleteLabel = stringResource(R.string.delete_item, item.text)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .focusOutline()
+                .toggleable(
+                    value = item.done,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggle() }
+                )
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(deleteLabel) {
+                            onDelete()
+                            true
+                        }
+                    )
+                }
+                .heightIn(min = 48.dp)
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // The whole row is the control, so the box has no click handler of its own.
+            Checkbox(
+                checked = item.done,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    uncheckedColor = MaterialTheme.colorScheme.outline
+                )
+            )
+            Text(
+                text = item.text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (item.done) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
+                textDecoration = if (item.done) TextDecoration.LineThrough else null,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier
+                .focusOutline()
+                .semantics { contentDescription = deleteLabel }
+        ) {
+            Text(
+                text = "×",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
+        }
+    }
+}
+
+@Composable
+private fun Notice(text: String) {
+    MutedText(
+        text = text,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    )
+}
+
+@Composable
+private fun MutedText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    )
+}
+
+/** A 2dp accent outline while the control has keyboard or switch-access focus. */
+@Composable
+private fun Modifier.focusOutline(): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val color = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent
+    return onFocusChanged { focused = it.hasFocus }
+        .border(2.dp, color, RoundedCornerShape(8.dp))
+}
