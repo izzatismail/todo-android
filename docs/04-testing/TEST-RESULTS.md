@@ -59,4 +59,24 @@ The repository tests confirm the assumption in ADR-001 that DataStore reads agai
 - In landscape with the keyboard open the input text was cut off; vertical spacing is now reduced on very short screens, and with the keyboard open the input row is laid out first.
 - Code review: two screens each held their own list, so one could overwrite the other's saved items. There is now one list per process.
 
-Manual rows other than the last three above were run before the review fixes and not repeated; the automated sets were rerun on the final code.
+## Manual rerun on the final build
+
+2026-12-24, debug APK built clean from `e4e1ed9` (app code unchanged since `d63a2d2`), same emulator. All passed.
+
+| Check | Result |
+|---|---|
+| First launch: empty state, no counter | pass |
+| Add, toggle, un-toggle, delete, each followed by force-stop and relaunch | pass |
+| Device reboot | pass: list shown as before, file unchanged |
+| Corrupted file | pass: load notice, file unchanged across a relaunch until the first add replaced it |
+| Newer-version file (version 2, another shape) | pass: load notice, save notice after a change, file bytes identical after add, toggle, delete, add and relaunch; the session's items are gone after relaunch, as expected |
+| Real read failure (file made unreadable) | pass: load notice, stored item kept and merged on the next add, still there after relaunch |
+| Real write failure (directory made read-only) | pass: save notice, file unchanged; cleared by the next save, all items stored |
+| Rotation to landscape and back | pass: list and typed text unchanged |
+
+## When the other manual rows were run
+
+- The landscape keyboard rows for 200% font and both notices: on the code committed as `d63a2d2`.
+- The two-instance row: on `9b7e60d`, before the last layout change.
+- The remaining rows (themes, 200% font in portrait, animations off, keyboard in portrait, wide layout, long item, hardware keyboard, backup flag): before the review fixes, and not repeated.
+- The automated sets: last run on the code of `d63a2d2`.
