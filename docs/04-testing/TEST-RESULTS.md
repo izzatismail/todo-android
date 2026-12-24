@@ -1,6 +1,6 @@
 # Test results — TODO-AND first release
 
-Task: TASK-003 · Date: 2026-12-24 · Updated after the code review fixes (APR-016) · Debug build · Emulator: API 37 phone image, run headless (screen checked through screenshots and the accessibility tree).
+Task: TASK-003 · Date: 2026-12-24 · Updated after APR-017 and APR-018 (latest section: `1ecae6a`) · Debug build · Emulator: API 37 phone image, run headless (screen checked through screenshots and the accessibility tree).
 
 ## Automated
 
@@ -61,7 +61,7 @@ The repository tests confirm the assumption in ADR-001 that DataStore reads agai
 
 ## After APR-017 (short-screen add) and the backup and test-data tests
 
-The automated table above describes the code before this change. On the new code:
+The automated table above describes the code before this change. As first committed (`7b490d0` to `009773c`), before the emulator was free; the two "not run" rows were run later, see the APR-018 section:
 
 | Set | Result |
 |---|---|
@@ -88,4 +88,25 @@ The automated table above describes the code before this change. On the new code
 - The landscape keyboard rows for 200% font and both notices: on the code committed as `d63a2d2`.
 - The two-instance row: on `9b7e60d`, before the last layout change.
 - The remaining rows (themes, 200% font in portrait, animations off, keyboard in portrait, wide layout, long item, hardware keyboard, backup flag): before the review fixes, and not repeated.
-- The automated sets: last run on the code of `d63a2d2`.
+- The automated sets in the first table: on the code of `d63a2d2`. The latest run is in the next section.
+
+## After APR-018 (scroll to a new item), on `1ecae6a`
+
+Same emulator. Full command set from clean, then the JVM tests again with the build cache off.
+
+| Set | Result |
+|---|---|
+| Format check, lint (same 4 warnings), debug build | pass |
+| JVM tests | 42 pass |
+| Emulator tests: screen (14, two of them on a 50-item list), short screen (2), activity recreation (1), installed backup flag (1) | 18 pass |
+| INTERNET permission check | pass |
+
+| Check by hand, list of 50 items | Result |
+|---|---|
+| Portrait, keyboard open: add by button, then by the keyboard's done key | pass: new item visible, keyboard stays open |
+| Landscape, keyboard open: add (APR-017, option A) | pass: keyboard closes, new item visible above the counter |
+| Landscape, keyboard open: add with an empty input | pass: keyboard stays open |
+| Portrait: add with the keyboard closed and the input not focused, so the keyboard opens after the add | pass after a fix (run on the same source before the commit) |
+| Add, toggle, delete on an empty install, each followed by force-stop and relaunch | pass |
+
+Found and fixed: with the input not focused, the keyboard opened after the list had scrolled and covered the new item. The list now follows the new item for one second after an add, while the keyboard opens. No automated test covers this case. Toggle and delete end the following at once.
