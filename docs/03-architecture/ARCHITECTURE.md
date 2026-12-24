@@ -33,8 +33,10 @@ Sources are under `app/src/main/java/` in the app's package.
 - One save runs at a time and writes the latest list. The store's scope lives as long as the process, so closing a screen does not cancel a save.
 - Each row has an in-memory key that never changes and is not stored.
 - A file in a newer format version (APR-016): empty list, load notice, never written over; saves fail and show the save notice.
-- Corrupted content (invalid JSON or UTF-8, wrong shape, unknown version, duplicate ids): empty list and load notice. The file is replaced by the next save.
+- Corrupted content (invalid JSON or UTF-8, wrong shape or extra fields, duplicate ids, a missing version, a version that is not a whole number, or a whole-number version below 1): empty list and load notice. The file is replaced by the next save.
+- Version rule: any change to the stored format must raise the whole-number version. Only a whole-number version above the current one (1) is protected from overwrite, as a newer format. Any other version is corrupted, so a version 1 file with extra fields is corrupted, not protected.
 - Read error: empty list and load notice. The next save reads again; stored items are kept and placed first, and this session's items get new ids. If the read still fails, nothing is written.
+- Reopening a screen does not retry a failed read: the store loads once per process. The next change (its save reads again) or a process restart loads again.
 - Write failure: save notice, and the list stays in memory. Both notices clear on the next successful save.
 
 ## Security and privacy
@@ -198,5 +200,5 @@ APR-015 approved these by hash. Both have changed since:
 
 | Document | SHA-256 now | Changed since approval |
 |---|---|---|
-| `IMPLEMENTATION-PLAN.md` | `4fca2a1885ce40710b896d6ea9931f46896dc32b6fb302cf477f5a9454848a37` | status lines marking it approved (step 1); the APR-016 amendments to sections 3.2, 3.4 and 4 |
-| `decisions/ADR-001-datastore-json.md` | `66345de4f2355e98165517e6ab494a354d2c91d7c5e24c9c2877019d818d0ca8` | status line marking it approved (step 1) only |
+| `IMPLEMENTATION-PLAN.md` | `99506f0f3387fdfa52616152f30c5c26c2b2d9b27604e0231b6126948e61eb9e` | status lines marking it approved (step 1); the APR-016 amendments to sections 3.2, 3.4 and 4; the section 3.4 row reference ("the last four") |
+| `decisions/ADR-001-datastore-json.md` | `c220156a0d3b95f2c7601a282df2a9375651923c22e28e219549a366043f62cf` | status line marking it approved (step 1); the APR-016 format-version rule in Decision |

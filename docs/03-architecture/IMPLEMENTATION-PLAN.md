@@ -105,7 +105,7 @@ NFR-5 says "no third-party runtime libraries beyond Kotlin, AndroidX/Jetpack and
 | `org.jetbrains:annotations` | Kotlin standard library | same [V] |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-*` (accepted as "Kotlin" under NFR-5, APR-016) | Compose, Lifecycle, DataStore; also declared directly (3.2) | resolved list in [ARCHITECTURE.md](ARCHITECTURE.md) |
 
-The last three come with Compose and Kotlin, so **no Compose app can meet NFR-5 if indirect libraries count**. Only okio is specific to this plan's storage choice. Step 3 records the full resolved list; anything beyond this table goes back to the user before step 4.
+The last four come with Compose and Kotlin, so **no Compose app can meet NFR-5 if indirect libraries count**. Only okio is specific to this plan's storage choice. Step 3 records the full resolved list; anything beyond this table goes back to the user before step 4.
 
 Two readings of NFR-5 are therefore **user decisions**, not assumptions:
 

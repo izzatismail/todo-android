@@ -10,6 +10,7 @@ Use typed Jetpack DataStore 1.3.0 with a `kotlinx.serialization` JSON serializer
 
 - **Corrupted content:** the serializer catches the parse or validation error and returns an empty document with an in-memory `corrupted` flag, which is never written. The next save replaces the file.
 - **Read errors** are not treated as corruption. They pass through as errors and the load is reported as unavailable. The next save reads again inside the same update: if that works, stored items are kept and this session's items are added after them; if it fails, nothing is written.
+- **Format versions (APR-016):** a file whose version is a whole number above the current one (1) is decoded as an empty document with an in-memory `unsupported` flag. It is never written over, and saves fail with the save notice. Every other unknown or malformed version, and any extra field, is corrupted and is replaced by the next save. Any change to the stored format must raise the whole-number version, or the protection does not apply to it.
 - **No `ReplaceFileCorruptionHandler`:** it would replace the bad file as soon as it is read, so the notice would vanish on the next launch. FR-10 says the first save does the replacing.
 - **Writes** replace the whole list and call `flush()` explicitly (RESEARCH-LOG R16).
 
