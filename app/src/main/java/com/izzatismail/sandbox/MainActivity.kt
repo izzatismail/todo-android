@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val application = this[APPLICATION_KEY] as TodoApplication
-                TodoViewModel(application.repository, application.applicationScope)
+                TodoViewModel(application.store)
             }
         }
     }

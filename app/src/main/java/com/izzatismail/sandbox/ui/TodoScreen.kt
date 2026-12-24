@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.izzatismail.sandbox.R
 import com.izzatismail.sandbox.data.TodoItem
+import com.izzatismail.sandbox.data.TodoState
 
 const val INPUT_TAG = "todo-input"
 
@@ -72,7 +73,7 @@ fun TodoScreen(viewModel: TodoViewModel) {
 
 @Composable
 fun TodoScreen(
-    state: TodoUiState,
+    state: TodoState,
     onAdd: (String) -> Boolean,
     onToggle: (Long) -> Unit,
     onDelete: (Long) -> Unit
@@ -135,27 +136,27 @@ fun TodoScreen(
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    if (state.isLoaded && state.items.isEmpty()) {
+                    if (state.isLoaded && state.entries.isEmpty()) {
                         MutedText(stringResource(R.string.empty_list))
                     }
                     LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        items(state.items, key = { it.id }) { item ->
+                        items(state.entries, key = { it.key }) { entry ->
                             TodoRow(
-                                item = item,
-                                onToggle = { onToggle(item.id) },
+                                item = entry.item,
+                                onToggle = { onToggle(entry.key) },
                                 onDelete = {
-                                    onDelete(item.id)
+                                    onDelete(entry.key)
                                     inputFocus.requestFocus()
                                 }
                             )
                         }
                     }
-                    if (state.items.isNotEmpty()) {
+                    if (state.entries.isNotEmpty()) {
                         MutedText(
                             text = stringResource(
                                 R.string.items_left,
                                 state.remaining,
-                                state.items.size
+                                state.entries.size
                             ),
                             modifier = Modifier
                                 .padding(top = 8.dp)

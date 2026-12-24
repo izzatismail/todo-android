@@ -4,6 +4,7 @@ import com.izzatismail.sandbox.data.LoadResult
 import com.izzatismail.sandbox.data.SaveResult
 import com.izzatismail.sandbox.data.TodoItem
 import com.izzatismail.sandbox.data.TodoRepository
+import com.izzatismail.sandbox.data.TodoStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -40,12 +41,15 @@ class TodoViewModelTest {
     private val bill = TodoItem(2, "Pay bill", false)
 
     private fun TestScope.viewModel(): TodoViewModel {
-        val viewModel = TodoViewModel(repository, backgroundScope)
+        val viewModel = TodoViewModel(TodoStore(repository, backgroundScope))
         runCurrent()
         return viewModel
     }
 
     private val TodoViewModel.texts get() = state.value.items.map { it.text }
+
+    private fun TodoViewModel.keyOf(text: String) =
+        state.value.entries.single { it.item.text == text }.key
 
     @Test
     fun loadsStoredItems() = runTest {
@@ -105,11 +109,11 @@ class TodoViewModelTest {
         repository.loadResult = LoadResult.Loaded(listOf(milk, bill))
         val viewModel = viewModel()
 
-        viewModel.toggle(1)
+        viewModel.toggle(viewModel.keyOf("Buy milk"))
         assertTrue(viewModel.state.value.items.first().done)
         assertEquals(1, viewModel.state.value.remaining)
 
-        viewModel.toggle(1)
+        viewModel.toggle(viewModel.keyOf("Buy milk"))
         assertFalse(viewModel.state.value.items.first().done)
         assertEquals(2, viewModel.state.value.remaining)
         runCurrent()
@@ -121,7 +125,7 @@ class TodoViewModelTest {
         repository.loadResult = LoadResult.Loaded(listOf(milk, bill))
         val viewModel = viewModel()
 
-        viewModel.delete(1)
+        viewModel.delete(viewModel.keyOf("Buy milk"))
         runCurrent()
 
         assertEquals(listOf(bill), viewModel.state.value.items)
@@ -213,12 +217,13 @@ class TodoViewModelTest {
         val viewModel = viewModel()
         val gate = CompletableDeferred<Unit>()
         repository.saveGate = gate
-        repository.results += SaveResult.Saved(listOf(milk, bill), idOffset = 2)
+        repository.results += SaveResult.Saved(listOf(milk, bill))
 
         viewModel.add("c")
         runCurrent()
+        val keyOfC = viewModel.keyOf("c")
         viewModel.add("d")
-        viewModel.toggle(1)
+        viewModel.toggle(keyOfC)
         gate.complete(Unit)
         runCurrent()
 
@@ -230,8 +235,42 @@ class TodoViewModelTest {
         )
         assertEquals(expected, viewModel.state.value.items)
         assertEquals(expected, repository.saves.last())
+        assertEquals(keyOfC, viewModel.keyOf("c"))
 
+        // A row drawn before the recovery still refers to the same item.
+        viewModel.delete(keyOfC)
         viewModel.add("e")
+        assertEquals(listOf("Buy milk", "Pay bill", "d", "e"), viewModel.texts)
         assertEquals(5L, viewModel.state.value.items.last().id)
+    }
+
+    @Test
+    fun twoScreensShareOneList() = runTest {
+        val store = TodoStore(repository, backgroundScope)
+        val first = TodoViewModel(store)
+        val second = TodoViewModel(store)
+        runCurrent()
+
+        first.add("from first")
+        second.add("from second")
+        first.add("first again")
+        runCurrent()
+
+        val expected = listOf("from first", "from second", "first again")
+        assertEquals(expected, first.texts)
+        assertEquals(expected, second.texts)
+        assertEquals(expected, repository.saves.last().map { it.text })
+    }
+
+    @Test
+    fun highestPossibleStoredIdDoesNotProduceDuplicates() = runTest {
+        repository.loadResult = LoadResult.Loaded(listOf(milk.copy(id = Long.MAX_VALUE), bill))
+        val viewModel = viewModel()
+
+        viewModel.add("a")
+        viewModel.add("b")
+
+        val ids = viewModel.state.value.items.map { it.id }
+        assertEquals(listOf(Long.MAX_VALUE, 2L, 1L, 3L), ids)
     }
 }

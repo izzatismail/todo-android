@@ -10,17 +10,25 @@ sealed interface LoadResult {
     data class Loaded(val items: List<TodoItem>) : LoadResult
     data object Corrupted : LoadResult
     data object Unavailable : LoadResult
+
+    /** Written by a newer version of the app. It is never written over. */
+    data object Unsupported : LoadResult
 }
 
 sealed interface SaveResult {
     /**
      * [recovered] is not empty only when items that could not be read at load time were found
-     * again. They were written first, and [idOffset] was added to the id of every saved item.
+     * again. They were written first, followed by the saved items as [append] numbers them.
      */
-    data class Saved(val recovered: List<TodoItem> = emptyList(), val idOffset: Long = 0) :
-        SaveResult
+    data class Saved(val recovered: List<TodoItem> = emptyList()) : SaveResult
 
     data object Failed : SaveResult
+}
+
+/** [first] unchanged, followed by [added] under ids that are not yet taken. */
+internal fun append(first: List<TodoItem>, added: List<TodoItem>): List<TodoItem> {
+    if (first.isEmpty()) return added
+    return added.fold(first) { all, item -> all + item.copy(id = freeId(all)) }
 }
 
 interface TodoRepository {
@@ -39,7 +47,11 @@ class DataStoreTodoRepository(private val dataStore: DataStore<TodoDocument>) : 
         try {
             val document = dataStore.data.first()
             mergeOnSave = false
-            if (document.corrupted) LoadResult.Corrupted else LoadResult.Loaded(document.items)
+            when {
+                document.unsupported -> LoadResult.Unsupported
+                document.corrupted -> LoadResult.Corrupted
+                else -> LoadResult.Loaded(document.items)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -55,13 +67,11 @@ class DataStoreTodoRepository(private val dataStore: DataStore<TodoDocument>) : 
             // updateData reads again if the earlier read failed, and writes nothing if it
             // still fails.
             dataStore.updateData { current ->
+                // Throwing leaves the file as it is.
+                check(!current.unsupported) { "newer format" }
                 val recovered = if (mergeOnSave) current.items else emptyList()
-                val offset = recovered.maxOfOrNull { it.id } ?: 0
-                saved = SaveResult.Saved(recovered, offset)
-                TodoDocument(
-                    TodoDocument.CURRENT_VERSION,
-                    recovered + items.map { it.copy(id = it.id + offset) }
-                )
+                saved = SaveResult.Saved(recovered)
+                TodoDocument(TodoDocument.CURRENT_VERSION, append(recovered, items))
             }
             mergeOnSave = false
             saved

@@ -26,6 +26,7 @@ import com.izzatismail.sandbox.data.LoadResult
 import com.izzatismail.sandbox.data.SaveResult
 import com.izzatismail.sandbox.data.TodoItem
 import com.izzatismail.sandbox.data.TodoRepository
+import com.izzatismail.sandbox.data.TodoStore
 import com.izzatismail.sandbox.ui.theme.SandboxTheme
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -60,7 +61,8 @@ class TodoScreenTest {
         loadResult: LoadResult = LoadResult.Loaded(emptyList()),
         saveResult: SaveResult = SaveResult.Saved()
     ) {
-        val viewModel = TodoViewModel(FakeRepository(loadResult, saveResult), scope)
+        val viewModel =
+            TodoViewModel(TodoStore(FakeRepository(loadResult, saveResult), scope))
         rule.setContent { SandboxTheme { TodoScreen(viewModel) } }
     }
 

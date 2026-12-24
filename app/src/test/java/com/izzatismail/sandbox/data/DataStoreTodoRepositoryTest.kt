@@ -130,8 +130,59 @@ class DataStoreTodoRepositoryTest {
     fun missingFieldsAreCorrupted() = assertCorruptedUntilFirstSave("{}".toByteArray())
 
     @Test
-    fun unknownVersionIsCorrupted() =
-        assertCorruptedUntilFirstSave("""{"version":2,"items":[]}""".toByteArray())
+    fun olderUnknownVersionIsCorrupted() =
+        assertCorruptedUntilFirstSave("""{"version":0,"items":[]}""".toByteArray())
+
+    @Test
+    fun versionAsTextIsCorrupted() =
+        assertCorruptedUntilFirstSave("""{"version":"2","items":[]}""".toByteArray())
+
+    private fun assertNeverOverwritten(content: String) = runBlocking {
+        file.writeText(content)
+        val repository = openRepository()
+
+        assertEquals(LoadResult.Unsupported, repository.load())
+        assertEquals(SaveResult.Failed, repository.save(listOf(milk)))
+        assertEquals(SaveResult.Failed, repository.save(emptyList()))
+        assertEquals(LoadResult.Unsupported, openRepository().load())
+        assertEquals(SaveResult.Failed, openRepository().save(listOf(milk)))
+        assertArrayEquals(content.toByteArray(), file.readBytes())
+    }
+
+    @Test
+    fun newerVersionIsNeverOverwritten() = assertNeverOverwritten("""{"version":2,"items":[]}""")
+
+    @Test
+    fun newerVersionWithAnotherShapeIsNeverOverwritten() =
+        assertNeverOverwritten("""{"version":3,"lists":{"home":["a"]}}""")
+
+    @Test
+    fun newerVersionFoundAfterAFailedReadIsNotOverwritten() = runBlocking {
+        val content = """{"version":2,"items":[]}"""
+        file.writeText(content)
+        val repository = openRepository()
+        serializer.readFailures = 1
+        assertEquals(LoadResult.Unavailable, repository.load())
+
+        assertEquals(SaveResult.Failed, repository.save(listOf(milk)))
+        assertArrayEquals(content.toByteArray(), file.readBytes())
+    }
+
+    @Test
+    fun highestPossibleStoredIdDoesNotProduceDuplicates() = runBlocking {
+        val last = TodoItem(Long.MAX_VALUE, "last", false)
+        storeItems(last)
+        val repository = openRepository()
+        serializer.readFailures = 1
+        repository.load()
+
+        repository.save(listOf(milk, bill))
+
+        assertEquals(
+            LoadResult.Loaded(listOf(last, milk, bill)),
+            openRepository().load()
+        )
+    }
 
     @Test
     fun invalidUtf8IsCorrupted() = assertCorruptedUntilFirstSave(byteArrayOf(0xC3.toByte(), 0x28))
@@ -167,7 +218,7 @@ class DataStoreTodoRepositoryTest {
         val added = TodoItem(1, "Call mum", false)
         val result = repository.save(listOf(added))
 
-        assertEquals(SaveResult.Saved(listOf(milk, bill), 2), result)
+        assertEquals(SaveResult.Saved(listOf(milk, bill)), result)
         assertEquals(
             LoadResult.Loaded(listOf(milk, bill, added.copy(id = 3))),
             openRepository().load()
@@ -199,7 +250,7 @@ class DataStoreTodoRepositoryTest {
         assertArrayEquals(before, file.readBytes())
 
         serializer.readFailures = 0
-        assertEquals(SaveResult.Saved(listOf(milk), 1), repository.save(listOf(bill)))
+        assertEquals(SaveResult.Saved(listOf(milk)), repository.save(listOf(bill)))
     }
 
     @Test
@@ -235,7 +286,7 @@ class DataStoreTodoRepositoryTest {
         val added = TodoItem(1, "Call mum", false)
 
         assertEquals(SaveResult.Failed, repository.save(listOf(added)))
-        assertEquals(SaveResult.Saved(listOf(milk), 1), repository.save(listOf(added)))
+        assertEquals(SaveResult.Saved(listOf(milk)), repository.save(listOf(added)))
         assertEquals(
             LoadResult.Loaded(listOf(milk, added.copy(id = 2))),
             openRepository().load()
