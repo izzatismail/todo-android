@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -212,6 +213,7 @@ private fun TodoRow(item: TodoItem, onToggle: () -> Unit, onDelete: () -> Unit) 
         IconButton(
             onClick = onDelete,
             modifier = Modifier
+                .size(48.dp)
                 .focusOutline()
                 .semantics { contentDescription = deleteLabel }
         ) {
