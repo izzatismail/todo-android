@@ -1,0 +1,57 @@
+# Test results — TODO-AND first release
+
+Task: TASK-003 · Date: 2026-12-24 · Debug build · Emulator: API 37 phone image, run headless (screen checked through screenshots and the accessibility tree).
+
+## Automated
+
+| Set | Result |
+|---|---|
+| Format check (Spotless, ktlint) | pass |
+| Android Lint | pass with 4 warnings: newer Gradle and Compose BOM available, a redundant activity label, a plurals suggestion for the counter |
+| JVM tests: repository on a real DataStore (18), ViewModel (13), palette (2) | 33 pass |
+| Emulator tests: screen (12), activity recreation (1) | 13 pass |
+| INTERNET permission check | pass |
+
+The repository tests confirm the assumption in ADR-001 that DataStore reads again after a failed read.
+
+## Acceptance criteria
+
+| AC | Result | Evidence |
+|---|---|---|
+| AC-1 add and persist | pass | JVM, UI, manual: force-stop and device reboot |
+| AC-2 toggle | pass | JVM, UI, manual: relaunch |
+| AC-3 delete | pass | JVM, UI, manual: relaunch |
+| AC-4 blank input | pass | JVM, UI, manual |
+| AC-5 literal text | pass | JVM, UI, manual |
+| AC-6 corrupted data | pass | JVM, UI (notice), manual: file unchanged until the first add |
+| AC-7 unit tests and lint | **partly**: local pass; CI not run | CI has not been proposed or approved |
+| AC-8 debug build on emulator | **partly**: TalkBack not run | manual checklist below |
+| AC-9 no INTERNET | pass | script on the built APK |
+| AC-10 rotation | pass | UI, manual |
+
+## Manual checklist
+
+| Item | Result |
+|---|---|
+| Install and first launch, empty state, no counter | pass |
+| Read error (file made unreadable): notice, then the stored item is kept on the next add | pass |
+| Save failure (directory made read-only): notice, then cleared by the next save | pass |
+| Light and dark theme follow the system | pass |
+| 200% font, portrait, light and dark: no clipping in the app | pass |
+| "Remove animations" (animation scales 0) | pass |
+| On-screen keyboard, portrait: input visible | pass |
+| On-screen keyboard, landscape: input visible | pass after a fix; also with one notice. The list is hidden behind the keyboard. |
+| Landscape and 800dp width: one centred column of at most 480dp | pass |
+| 200-character item wraps; typing stops at 200 | pass |
+| Hardware keyboard: order input, Add, each row's checkbox and delete; focus visible | pass |
+| Backup flag absent on the installed package | pass |
+| TalkBack speech and gestures | **not run**: headless emulator, no audio. Labels, roles and actions are covered by UI tests only. |
+| No white flash at dark start | **not run**: needs someone watching the launch |
+| Pasting more than 200 characters from the clipboard | **not run** by hand; the UI test inserts 201 characters at once and they are refused |
+| Landscape with keyboard at 200% font, or with both notices | **not run** |
+| Release build; API 29 to 36 | **not run**: out of scope, and only an API 37 image exists |
+
+## Found and fixed during testing
+
+- The delete control was 40dp high; it is now 48dp.
+- In landscape with the keyboard open the input text was cut off; vertical spacing is now reduced on very short screens.
