@@ -10,13 +10,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.izzatismail.sandbox.ui.INPUT_TAG
 import java.io.File
+import java.util.UUID
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
-private const val ITEM = "Recreation item"
-
-/** Uses the real app storage, so it removes the item it adds, even when it fails. */
+/** Uses the real app storage, so it removes the one item it adds, even when it fails. */
 class MainActivityTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -24,6 +23,9 @@ class MainActivityTest {
     private val application =
         InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
             as TodoApplication
+
+    // Unique for each run, so that the clean-up cannot match anyone's real item.
+    private val added = "Recreation ${UUID.randomUUID()}"
 
     private fun stored(): String {
         val file = File(application.noBackupFilesDir, "todos.json")
@@ -35,23 +37,23 @@ class MainActivityTest {
         rule.runOnUiThread {
             val store = application.store
             store.state.value.entries
-                .filter { it.item.text == ITEM }
+                .filter { it.item.text == added }
                 .forEach { store.delete(it.key) }
         }
-        rule.waitUntil(5_000) { ITEM !in stored() }
+        rule.waitUntil(5_000) { added !in stored() }
     }
 
     @Test
     fun listAndTypedTextSurviveRecreation() {
         val input = rule.onNodeWithTag(INPUT_TAG)
-        input.performTextInput(ITEM)
+        input.performTextInput(added)
         input.performImeAction()
         input.performTextInput("half typed")
-        rule.waitUntil(5_000) { ITEM in stored() }
+        rule.waitUntil(5_000) { added in stored() }
 
         rule.activityRule.scenario.recreate()
 
-        rule.onNodeWithText(ITEM).assertIsDisplayed()
+        rule.onNodeWithText(added).assertIsDisplayed()
         rule.onNodeWithTag(INPUT_TAG).assertTextEquals("half typed", includeEditableText = true)
     }
 }

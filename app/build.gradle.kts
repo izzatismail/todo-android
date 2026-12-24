@@ -37,6 +37,11 @@ android {
     }
 }
 
+// BackupOffTest reads the manifest, so a change to it must run the unit tests again.
+tasks.withType<Test>().configureEach {
+    inputs.file("src/main/AndroidManifest.xml")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
