@@ -79,6 +79,34 @@ class TodoScreenTest {
     private val isPolite =
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
+    private fun showLongList() = show(
+        loadResult = LoadResult.Loaded(List(50) { TodoItem(it + 1L, "Item ${it + 1}", false) })
+    )
+
+    @Test
+    fun addScrollsALongListToTheNewItem() {
+        showLongList()
+        // Loading does not scroll.
+        rule.onNodeWithText("Item 1").assertIsDisplayed()
+
+        add("Newest")
+
+        rule.onNodeWithText("Newest").assertIsDisplayed()
+        rule.onNodeWithText("Item 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun rejectedAddToggleAndDeleteDoNotScroll() {
+        showLongList()
+
+        add("   ")
+        rule.onNodeWithText("Item 1").assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("Delete Item 2").performClick()
+
+        rule.onNodeWithText("Item 1").assertIsDisplayed()
+        rule.onNodeWithText("Item 50").assertDoesNotExist()
+    }
+
     @Test
     fun emptyListShowsHintAndNoCounter() {
         show()

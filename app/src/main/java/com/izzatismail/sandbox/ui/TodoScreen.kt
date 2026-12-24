@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -70,8 +71,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.izzatismail.sandbox.R
 import com.izzatismail.sandbox.data.TodoItem
 import com.izzatismail.sandbox.data.TodoState
+import kotlinx.coroutines.withTimeoutOrNull
 
 const val INPUT_TAG = "todo-input"
+
+// Comfortably longer than the keyboard takes to open.
+private const val SCROLL_SETTLE_MILLIS = 1_000L
 
 @Composable
 fun TodoScreen(viewModel: TodoViewModel) {
@@ -91,8 +96,10 @@ fun TodoScreen(
     val listState = rememberLazyListState()
     val headerScroll = rememberScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
-    // Set when the keyboard is closed to show a new item, until the list has scrolled to it.
-    var showNewest by remember { mutableStateOf(false) }
+    // Set by a successful add until the list has scrolled to the new item: it holds the key of the
+    // entry that was last before the add. Nothing else scrolls the list.
+    var scrollPastKey by remember { mutableStateOf<Long?>(null) }
+    val lastKey = state.entries.lastOrNull()?.key
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // safeDrawing covers the system bars, display cutouts and the on-screen keyboard.
@@ -111,20 +118,30 @@ fun TodoScreen(
 
             fun submit() {
                 val added = onAdd(input.text.toString())
-                if (added) input.clearText()
+                if (added) {
+                    input.clearText()
+                    scrollPastKey = lastKey ?: 0
+                }
                 if (added && hideList) {
                     // The new item would be out of sight behind the keyboard.
                     keyboard?.hide()
-                    showNewest = true
                 } else {
                     inputFocus.requestFocus()
                 }
             }
 
-            LaunchedEffect(showNewest, hideList, state.entries.size) {
-                if (showNewest && !hideList && state.entries.isNotEmpty()) {
-                    listState.scrollToItem(state.entries.lastIndex)
-                    showNewest = false
+            // The new item may reach the state, and the list may reappear, after the add.
+            LaunchedEffect(scrollPastKey, lastKey, hideList) {
+                val past = scrollPastKey
+                if (past != null && !hideList && lastKey != null && lastKey > past) {
+                    // If the input was not focused, the keyboard opens only now and shrinks the
+                    // list from the bottom, so the list is followed while its height settles.
+                    withTimeoutOrNull(SCROLL_SETTLE_MILLIS) {
+                        snapshotFlow { listState.layoutInfo.viewportSize.height }.collect {
+                            listState.scrollToItem(state.entries.lastIndex)
+                        }
+                    }
+                    scrollPastKey = null
                 }
             }
 
@@ -189,8 +206,12 @@ fun TodoScreen(
                             items(state.entries, key = { it.key }) { entry ->
                                 TodoRow(
                                     item = entry.item,
-                                    onToggle = { onToggle(entry.key) },
+                                    onToggle = {
+                                        scrollPastKey = null
+                                        onToggle(entry.key)
+                                    },
                                     onDelete = {
+                                        scrollPastKey = null
                                         onDelete(entry.key)
                                         inputFocus.requestFocus()
                                     }
