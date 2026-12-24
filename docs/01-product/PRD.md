@@ -16,7 +16,7 @@ Basis: the approved web PRD (TODO-WEB PRD v1, APR-001) adapted to Android, as th
 ## 3. Platform
 - [A] Native Android, Kotlin, MVVM, Jetpack Compose (UI in Compose, ViewModel holding UI state).
 - [P] Phones only (portrait and landscape). Tablets, foldables, Wear OS and widgets are out of scope.
-- [P] Minimum SDK: API 26 (Android 8.0), the user delegated the choice. This is a proposal: it sits above the AndroidX/Compose floors found so far (RESEARCH-LOG #1: 23 or 24) and the Staff Developer must confirm it, plus compileSdk/targetSdk, against current official sources and the Android version distribution before the plan is approved. It must never be set below the libraries' floor.
+- [A] Minimum SDK: API 29 (Android 10), approved on 2026-12-24 (APR-015); it replaces the API 26 proposed in v1. Reasons and cost are in the implementation plan, section 2.3. It must never be set below the libraries' floor.
 
 ## 4. Functional requirements (scope of first release)
 Same as the web PRD, adapted:
@@ -56,7 +56,7 @@ Editing item text, due dates, priorities, categories, search, filtering, sync, a
 
 ## 8. Unknowns
 - [U] Visual details (palette, typography) beyond "minimalist": design step.
-- [U] Final minimum SDK, compileSdk, targetSdk, AGP/Gradle/Kotlin/Compose versions: Staff Developer research (RESEARCH-LOG #1 is a partial finding).
+- Minimum SDK (29), compileSdk, targetSdk and the AGP/Gradle/Kotlin/Compose versions are set by the approved implementation plan (APR-015). [U] Whether that set builds is not yet verified.
 - [U] Storage mechanism (for example DataStore, Room or a file) and the Kotlin lint/format tooling: plan.
 - [U] Whether the emulator boots and runs reliably on this Mac (not yet tested).
 - [U] CI for Android (runner, JDK/SDK setup, action versions): needs research and its own approval; the HQ Android CI template is unverified.
