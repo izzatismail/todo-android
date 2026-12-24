@@ -59,7 +59,16 @@ The repository tests confirm the assumption in ADR-001 that DataStore reads agai
 - In landscape with the keyboard open the input text was cut off; vertical spacing is now reduced on very short screens, and with the keyboard open the input row is laid out first.
 - Code review: two screens each held their own list, so one could overwrite the other's saved items. There is now one list per process.
 
-## Manual rerun on the final build
+## After APR-017 (short-screen add) and the backup and test-data tests
+
+The automated table above describes the code before this change. On the new code:
+
+| Set | Result |
+|---|---|
+| Format check, lint (same 4 warnings), debug build, instrumented test build | pass |
+| JVM tests (42, including the new manifest backup test) | pass; the backup test was checked to fail with `allowBackup="true"` |
+| Emulator tests (16: the 13 above, 2 for the short-screen add, 1 for the installed backup flag) | **not run**: an emulator opened from Android Studio was in use and was left alone |
+| Short-screen add on the emulator (keyboard closes, new item shown) | **not run**, same reason |
 
 2026-12-24, debug APK built clean from `e4e1ed9` (app code unchanged since `d63a2d2`), same emulator. All passed.
 
