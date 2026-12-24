@@ -198,5 +198,5 @@ APR-015 approved these by hash. Both have changed since:
 
 | Document | SHA-256 now | Changed since approval |
 |---|---|---|
-| `IMPLEMENTATION-PLAN.md` | `160ccb3c4080d29ee65ecdf192ca8bc7b1b528184112ae98aec50531515b508a` | status lines marking it approved (step 1); the APR-016 amendments to sections 3.2, 3.4 and 4 |
+| `IMPLEMENTATION-PLAN.md` | `4fca2a1885ce40710b896d6ea9931f46896dc32b6fb302cf477f5a9454848a37` | status lines marking it approved (step 1); the APR-016 amendments to sections 3.2, 3.4 and 4 |
 | `decisions/ADR-001-datastore-json.md` | `66345de4f2355e98165517e6ab494a354d2c91d7c5e24c9c2877019d818d0ca8` | status line marking it approved (step 1) only |

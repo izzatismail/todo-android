@@ -141,10 +141,11 @@ MainActivity -> TodoScreen (Compose) -> TodoViewModel -> TodoRepository (interfa
 | `data/TodoItem.kt` | `TodoItem(id, text, done)` and the stored document with a format version |
 | `data/TodoSerializer.kt` | JSON read and write; tells corrupted content apart from read errors |
 | `data/TodoRepository.kt` | Interface and DataStore implementation: `load()` returns Loaded, Corrupted or Unavailable; `save()` follows rule 3 |
-| `ui/TodoViewModel.kt` | Add, toggle, delete, validation, notices; exposes one `StateFlow<TodoUiState>` |
+| `data/TodoStore.kt` (APR-016) | The one list of the process: add, toggle, delete, notices, save order; exposes one `StateFlow<TodoState>` |
+| `ui/TodoViewModel.kt` | A screen's view of the store; validation |
 | `ui/TodoScreen.kt` | Screen and rows; no business rules |
 | `ui/theme/*` | The approved palette; dynamic colour and template purple removed |
-| `TodoApplication.kt` | Holds the single repository instance |
+| `TodoApplication.kt` | Holds the single store (APR-016) |
 
 Rules the Developer must follow:
 
