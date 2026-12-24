@@ -7,16 +7,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,6 +29,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -44,6 +49,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -80,6 +86,8 @@ fun TodoScreen(
 ) {
     val input = rememberTextFieldState()
     val inputFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
+    val headerScroll = rememberScrollState()
 
     fun submit() {
         if (onAdd(input.text.toString())) input.clearText()
@@ -94,18 +102,32 @@ fun TodoScreen(
         ) {
             val sidePadding = if (maxWidth >= 600.dp) 24.dp else 16.dp
             // A landscape phone with the keyboard open has so little height that the usual
-            // vertical spacing would squeeze the input row.
+            // layout would squeeze the input row.
             val isShort = maxHeight < 200.dp
+            // The list has no room then. It is left out so that the input row is measured first
+            // and the title and notices get what remains.
+            val hideList = isShort && WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val verticalPadding = if (isShort) 0.dp else 16.dp
             Box(modifier = Modifier.padding(horizontal = sidePadding, vertical = verticalPadding)) {
                 Column(modifier = Modifier.widthIn(max = 480.dp).fillMaxSize()) {
-                    Text(
-                        text = stringResource(R.string.title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    if (state.loadFailed) Notice(stringResource(R.string.notice_load_failed))
-                    if (state.saveFailed) Notice(stringResource(R.string.notice_save_failed))
+                    Column(
+                        modifier = if (hideList) {
+                            // Scrolls from the bottom, so that the notices show first.
+                            Modifier
+                                .weight(1f, fill = false)
+                                .verticalScroll(headerScroll, reverseScrolling = true)
+                        } else {
+                            Modifier
+                        }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        if (state.loadFailed) Notice(stringResource(R.string.notice_load_failed))
+                        if (state.saveFailed) Notice(stringResource(R.string.notice_save_failed))
+                    }
                     Spacer(Modifier.height(if (isShort) 4.dp else 16.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,33 +157,38 @@ fun TodoScreen(
                             Text(stringResource(R.string.add))
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    if (state.isLoaded && state.entries.isEmpty()) {
-                        MutedText(stringResource(R.string.empty_list))
-                    }
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        items(state.entries, key = { it.key }) { entry ->
-                            TodoRow(
-                                item = entry.item,
-                                onToggle = { onToggle(entry.key) },
-                                onDelete = {
-                                    onDelete(entry.key)
-                                    inputFocus.requestFocus()
-                                }
+                    if (!hideList) {
+                        Spacer(Modifier.height(8.dp))
+                        if (state.isLoaded && state.entries.isEmpty()) {
+                            MutedText(stringResource(R.string.empty_list))
+                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) {
+                            items(state.entries, key = { it.key }) { entry ->
+                                TodoRow(
+                                    item = entry.item,
+                                    onToggle = { onToggle(entry.key) },
+                                    onDelete = {
+                                        onDelete(entry.key)
+                                        inputFocus.requestFocus()
+                                    }
+                                )
+                            }
+                        }
+                        if (state.entries.isNotEmpty()) {
+                            MutedText(
+                                text = stringResource(
+                                    R.string.items_left,
+                                    state.remaining,
+                                    state.entries.size
+                                ),
+                                modifier = Modifier
+                                    .padding(top = 8.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }
-                    }
-                    if (state.entries.isNotEmpty()) {
-                        MutedText(
-                            text = stringResource(
-                                R.string.items_left,
-                                state.remaining,
-                                state.entries.size
-                            ),
-                            modifier = Modifier
-                                .padding(top = 8.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite }
-                        )
                     }
                 }
             }
