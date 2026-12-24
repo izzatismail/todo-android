@@ -92,7 +92,11 @@ fun TodoScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             val sidePadding = if (maxWidth >= 600.dp) 24.dp else 16.dp
-            Box(modifier = Modifier.padding(horizontal = sidePadding, vertical = 16.dp)) {
+            // A landscape phone with the keyboard open has so little height that the usual
+            // vertical spacing would squeeze the input row.
+            val isShort = maxHeight < 200.dp
+            val verticalPadding = if (isShort) 0.dp else 16.dp
+            Box(modifier = Modifier.padding(horizontal = sidePadding, vertical = verticalPadding)) {
                 Column(modifier = Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                     Text(
                         text = stringResource(R.string.title),
@@ -101,7 +105,7 @@ fun TodoScreen(
                     )
                     if (state.loadFailed) Notice(stringResource(R.string.notice_load_failed))
                     if (state.saveFailed) Notice(stringResource(R.string.notice_save_failed))
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(if (isShort) 4.dp else 16.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
