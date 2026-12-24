@@ -1,6 +1,6 @@
 # Test results — TODO-AND first release
 
-Task: TASK-003 · Date: 2026-12-24 · Debug build · Emulator: API 37 phone image, run headless (screen checked through screenshots and the accessibility tree).
+Task: TASK-003 · Date: 2026-12-24 · Updated after the code review fixes (APR-016) · Debug build · Emulator: API 37 phone image, run headless (screen checked through screenshots and the accessibility tree).
 
 ## Automated
 
@@ -8,7 +8,7 @@ Task: TASK-003 · Date: 2026-12-24 · Debug build · Emulator: API 37 phone imag
 |---|---|
 | Format check (Spotless, ktlint) | pass |
 | Android Lint | pass with 4 warnings: newer Gradle and Compose BOM available, a redundant activity label, a plurals suggestion for the counter |
-| JVM tests: repository on a real DataStore (18), ViewModel (13), palette (2) | 33 pass |
+| JVM tests: repository on a real DataStore (23), ViewModel and store (15), two screens with the real repository (1), palette (2) | 41 pass |
 | Emulator tests: screen (12), activity recreation (1) | 13 pass |
 | INTERNET permission check | pass |
 
@@ -48,10 +48,15 @@ The repository tests confirm the assumption in ADR-001 that DataStore reads agai
 | TalkBack speech and gestures | **not run**: headless emulator, no audio. Labels, roles and actions are covered by UI tests only. |
 | No white flash at dark start | **not run**: needs someone watching the launch |
 | Pasting more than 200 characters from the clipboard | **not run** by hand; the UI test inserts 201 characters at once and they are refused |
-| Landscape with keyboard at 200% font, or with both notices | **not run** |
+| Landscape with keyboard at 200% font | pass: title and input fully visible |
+| Landscape with keyboard, both notices, at 100% and 200% font | pass after a fix: input fully visible; the title and the older notice are scrolled above and the list is hidden until the keyboard closes |
+| Two instances of the screen: add in the first, add in a second, close the second, add in the first | pass: all three items stored and shown |
 | Release build; API 29 to 36 | **not run**: out of scope, and only an API 37 image exists |
 
 ## Found and fixed during testing
 
 - The delete control was 40dp high; it is now 48dp.
-- In landscape with the keyboard open the input text was cut off; vertical spacing is now reduced on very short screens.
+- In landscape with the keyboard open the input text was cut off; vertical spacing is now reduced on very short screens, and with the keyboard open the input row is laid out first.
+- Code review: two screens each held their own list, so one could overwrite the other's saved items. There is now one list per process.
+
+Manual rows other than the last three above were run before the review fixes and not repeated; the automated sets were rerun on the final code.

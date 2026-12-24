@@ -2,6 +2,7 @@
 
 Status: **APPROVED v2** by the user on 2026-12-24 (APR-015) · Task: TASK-003 · Date: 2026-12-24
 Approval decisions: both NFR-5 readings in 3.4 accepted; minSdk 29; backup off; visible name "To-do"; package name kept (option A, a recorded exception to the username rule in `SECURITY-POLICY`).
+**Amended after approval (APR-016, 2026-12-24):** section 3.2 (coroutines declared), section 3.4 (coroutines accepted) and section 4 (one shared list per process; newer file formats). The rest is as approved.
 Basis: PRD v1 (APR-009), DESIGN v1 and USER-FLOWS v1 (APR-010), and the user's starter project (chosen as the build base).
 Labels: **[V]** verified this session · **[P]** proposed · **[I]** inferred · **[U]** unknown. `R#` = row in `RESEARCH-LOG.md`.
 
@@ -81,6 +82,7 @@ Every item is free, needs no account and has no paid tier in use. **Size: not me
 | `androidx.datastore:datastore` | 1.3.0 | **new** | On-device storage | platform-only, Room; see ADR-001 | Apache-2.0 | 2026-10-21 |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.13.0 | **new** | JSON for DataStore | `org.json`, see ADR-001 | Apache-2.0 | JetBrains; 2026-11-11 |
 | `androidx.core:core-ktx` | 1.20.0 | **removed** as a direct dependency | The planned code does not call it. `androidx.core` still arrives indirectly, at a version Gradle picks. | keep it | n/a | n/a |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | **new (APR-016)** | Main-thread dispatcher; declared so that the app and the tests resolve one coroutines version | leave it indirect, at 1.9.0 | Apache-2.0 | JetBrains |
 
 ### 3.3 Libraries for tests and debug only
 
@@ -101,6 +103,7 @@ NFR-5 says "no third-party runtime libraries beyond Kotlin, AndroidX/Jetpack and
 | `org.jspecify:jspecify` (annotations) | Compose UI, Lifecycle, core | the starter's cached library metadata [V] |
 | `com.google.guava` artifact, expected to be only `listenablefuture` [I] | core, profileinstaller | same [V for the group] |
 | `org.jetbrains:annotations` | Kotlin standard library | same [V] |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-*` (accepted as "Kotlin" under NFR-5, APR-016) | Compose, Lifecycle, DataStore; also declared directly (3.2) | resolved list in [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 The last three come with Compose and Kotlin, so **no Compose app can meet NFR-5 if indirect libraries count**. Only okio is specific to this plan's storage choice. Step 3 records the full resolved list; anything beyond this table goes back to the user before step 4.
 
@@ -145,11 +148,12 @@ MainActivity -> TodoScreen (Compose) -> TodoViewModel -> TodoRepository (interfa
 
 Rules the Developer must follow:
 
-1. **The ViewModel's list is the source of truth after loading.** Each change updates memory first and then saves the whole list. Changes wait for the initial load, so an early tap cannot overwrite stored data.
+1. **One list per app process is the source of truth after loading** (amended by APR-016; it was the ViewModel's list). `TodoStore`, owned by `TodoApplication`, holds the list and the save queue, and every ViewModel is a view of it. With one list per screen, two screens could overwrite each other's saved items. Each change updates memory first and then saves the whole list. Changes wait for the initial load, so an early tap cannot overwrite stored data.
 2. **Saves run in order**, always write the latest list, and are not cancelled when the screen closes.
 3. **Corrupted and temporarily unreadable are different cases.** Both start with an empty list and the load notice.
    - *Corrupted* (invalid JSON, wrong shape, duplicate ids): the bad file is left alone until the next save replaces it (FR-10).
    - *Unavailable* (read error): **never overwrite blindly.** The next save first reads again, in the same DataStore update. If the read works, the stored items come first, items added in this session follow with new ids, and the merged list is saved and shown. If it is corrupted, rule above. If it still fails, nothing is written and the save notice appears.
+   - *Newer format* (a valid file with a higher version number; added by APR-016): empty list and load notice; the file is never written over, and saves report failure.
    - Never log item text.
 4. **Save failure** shows the save notice and keeps the in-memory list. Both notices clear on the next successful save.
 5. **Validation is in the ViewModel:** trim, reject blank, reject over 200 characters. The field also uses `InputTransformation.maxLength(200)`, which rejects an over-limit edit instead of cutting it (R14).
