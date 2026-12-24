@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -88,11 +90,9 @@ fun TodoScreen(
     val inputFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val headerScroll = rememberScrollState()
-
-    fun submit() {
-        if (onAdd(input.text.toString())) input.clearText()
-        inputFocus.requestFocus()
-    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Set when the keyboard is closed to show a new item, until the list has scrolled to it.
+    var showNewest by remember { mutableStateOf(false) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // safeDrawing covers the system bars, display cutouts and the on-screen keyboard.
@@ -108,6 +108,26 @@ fun TodoScreen(
             // and the title and notices get what remains.
             val hideList = isShort && WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val verticalPadding = if (isShort) 0.dp else 16.dp
+
+            fun submit() {
+                val added = onAdd(input.text.toString())
+                if (added) input.clearText()
+                if (added && hideList) {
+                    // The new item would be out of sight behind the keyboard.
+                    keyboard?.hide()
+                    showNewest = true
+                } else {
+                    inputFocus.requestFocus()
+                }
+            }
+
+            LaunchedEffect(showNewest, hideList, state.entries.size) {
+                if (showNewest && !hideList && state.entries.isNotEmpty()) {
+                    listState.scrollToItem(state.entries.lastIndex)
+                    showNewest = false
+                }
+            }
+
             Box(modifier = Modifier.padding(horizontal = sidePadding, vertical = verticalPadding)) {
                 Column(modifier = Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                     Column(
@@ -145,7 +165,7 @@ fun TodoScreen(
                             ),
                             lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            // The default action is not run, so the keyboard stays open.
+                            // The default action is not run; submit decides about the keyboard.
                             onKeyboardAction = { submit() },
                             shape = RoundedCornerShape(8.dp)
                         )
