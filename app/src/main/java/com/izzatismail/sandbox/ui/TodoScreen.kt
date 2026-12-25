@@ -1,6 +1,7 @@
 package com.izzatismail.sandbox.ui
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -78,6 +80,10 @@ const val INPUT_TAG = "todo-input"
 // Comfortably longer than the keyboard takes to open.
 private const val SCROLL_SETTLE_MILLIS = 1_000L
 
+// Below this height without the keyboard (Android's compact height, a landscape phone), an open
+// keyboard leaves no room for the list.
+private val COMPACT_HEIGHT = 480.dp
+
 @Composable
 fun TodoScreen(viewModel: TodoViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -100,6 +106,16 @@ fun TodoScreen(
     // entry that was last before the add. Nothing else scrolls the list.
     var scrollPastKey by remember { mutableStateOf<Long?>(null) }
     val lastKey = state.entries.lastOrNull()?.key
+    val currentState by rememberUpdatedState(state)
+    // One keyboard close per add, so that opening it again afterwards is left alone.
+    var mayCloseKeyboard by remember { mutableStateOf(false) }
+
+    // A drag takes over from the list following a new item.
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) scrollPastKey = null
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // safeDrawing covers the system bars, display cutouts and the on-screen keyboard.
@@ -115,12 +131,17 @@ fun TodoScreen(
             // and the title and notices get what remains.
             val hideList = isShort && WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val verticalPadding = if (isShort) 0.dp else 16.dp
+            val imeHeight = with(LocalDensity.current) {
+                WindowInsets.ime.getBottom(this).toDp()
+            }
+            val isCompact = maxHeight + imeHeight < COMPACT_HEIGHT
 
             fun submit() {
                 val added = onAdd(input.text.toString())
                 if (added) {
                     input.clearText()
                     scrollPastKey = lastKey ?: 0
+                    mayCloseKeyboard = !hideList
                 }
                 if (added && hideList) {
                     // The new item would be out of sight behind the keyboard.
@@ -133,12 +154,16 @@ fun TodoScreen(
             // The new item may reach the state, and the list may reappear, after the add.
             LaunchedEffect(scrollPastKey, lastKey, hideList) {
                 val past = scrollPastKey
-                if (past != null && !hideList && lastKey != null && lastKey > past) {
+                if (past != null && hideList && mayCloseKeyboard) {
+                    // The keyboard opened after the add and hides the list with the new item.
+                    mayCloseKeyboard = false
+                    keyboard?.hide()
+                } else if (past != null && !hideList && lastKey != null && lastKey > past) {
                     // If the input was not focused, the keyboard opens only now and shrinks the
                     // list from the bottom, so the list is followed while its height settles.
                     withTimeoutOrNull(SCROLL_SETTLE_MILLIS) {
                         snapshotFlow { listState.layoutInfo.viewportSize.height }.collect {
-                            listState.scrollToItem(state.entries.lastIndex)
+                            listState.scrollToItem(currentState.entries.lastIndex)
                         }
                     }
                     scrollPastKey = null
@@ -213,7 +238,8 @@ fun TodoScreen(
                                     onDelete = {
                                         scrollPastKey = null
                                         onDelete(entry.key)
-                                        inputFocus.requestFocus()
+                                        // Focusing would open the keyboard over the list.
+                                        if (!isCompact) inputFocus.requestFocus()
                                     }
                                 )
                             }
