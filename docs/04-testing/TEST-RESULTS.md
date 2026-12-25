@@ -24,7 +24,7 @@ The repository tests confirm the assumption in ADR-001 that DataStore reads agai
 | AC-4 blank input | pass | JVM, UI, manual |
 | AC-5 literal text | pass | JVM, UI, manual |
 | AC-6 corrupted data | pass | JVM, UI (notice), manual: file unchanged until the first add |
-| AC-7 unit tests and lint | **partly**: local pass; CI not run | CI has not been proposed or approved |
+| AC-7 unit tests and lint | **partly**: local pass; CI not run | CI approved (APR-020), not yet run |
 | AC-8 debug build on emulator | **partly**: TalkBack not run | manual checklist below |
 | AC-9 no INTERNET | pass | script on the built APK |
 | AC-10 rotation | pass | UI, manual |

@@ -66,7 +66,7 @@ Release build and signing, CI, and any API level below 37 are untested.
 
 Third party under NFR-5, all listed in plan section 3.4: `okio` and `okio-jvm`, `jspecify`, guava `listenablefuture`, `org.jetbrains:annotations`. Everything else is AndroidX or Compose (`androidx.*`) or JetBrains Kotlin (`org.jetbrains.kotlin`, `org.jetbrains.kotlinx`).
 
-Debug APK size: 31,402,774 bytes (30 MiB), unshrunk. The release build has not been made.
+Debug APK size: 31,419,158 bytes (30 MiB), unshrunk. The release build has not been made.
 
 `releaseRuntimeClasspath` (111 entries, version constraints left out):
 

@@ -57,3 +57,18 @@ echo; curl -sfL $g/androidx/compose/ui/ui-android/$U/ui-android-$U.pom | grep -A
 ```
 
 **Left unverified by it:** R12b (compileSdk for activity 1.13.1 and lifecycle 2.11.1, [U]). It would also have shown the BOM contents (R10, since verified by the reviewer), the compileSdk need of core 1.20.0 (no longer a direct dependency), the minSdk of each library, and the Kotlin versions that Compose and AGP were built with. The minSdk of the exact library versions therefore rests on the AndroidX default (R12); a floor above 29 would fail the build in step 3.
+
+## CI research (2026-12-25)
+
+All rows accessed 2026-12-25. `CI-PROPOSAL.md` cites these as C1 to C8. No workflow has been run.
+
+| # | Claim / decision | Source | Verified |
+|---|---|---|---|
+| C1 | Standard GitHub-hosted runners are free and unlimited in public repositories; larger runners are billed. The public Linux runner has 4 CPUs, 16 GB of memory and 14 GB of disk. | https://docs.github.com/en/billing/concepts/product-billing/github-actions and https://docs.github.com/en/actions/reference/runners/github-hosted-runners | Yes |
+| C2 | `ubuntu-latest` now points to Ubuntu 26.04; `ubuntu-24.04` is still a supported label. | https://github.com/actions/runner-images (README) and its issue 14748 | Yes |
+| C3 | Newest releases and their commits: `actions/checkout` v7.0.1 `3d3c42e5aac5ba805825da76410c181273ba90b1`; `actions/setup-java` v6.3.0 `d1374f8ac74474200d16ef8ecee22c7ae7a51880`; `gradle/actions` v6.5.0 `e8fca55a592a1b6a1217db26eec54c8faaf5aceb`. GitHub recommends pinning to a full commit. | GitHub API, releases and commits of each repository; https://docs.github.com/en/actions/reference/security/secure-use | Yes |
+| C4 | The Ubuntu 24.04 image (20261129.29.1) lists JDK 21.0.13 (`JAVA_HOME_21_X64`), platform android-37.0 rev 2, build-tools 36.0.0 and `ANDROID_HOME`. The 26.04 image lists the same. | https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md and Ubuntu2604-Readme.md | Yes, as published; not checked on a live runner |
+| C5 | The image build answers "y" to the SDK licence prompts, and installs every platform from 34 and every build-tools version from 34.0.0. | `images/ubuntu/scripts/build/install-android-sdk.sh` and `images/ubuntu/toolsets/toolset-2404.json` in the same repository | Yes |
+| C6 | The official Gradle 9.6.0 wrapper jar checksum equals the committed jar's. The official validation action accepts the jar of any Gradle release and also looks for look-alike file names; it is MIT-licensed, while the default caching of `setup-gradle` is proprietary. | https://services.gradle.org/distributions/gradle-9.6.0-wrapper.jar.sha256, local `shasum`, and `docs/wrapper-validation.md` and `DISTRIBUTION.md` in https://github.com/gradle/actions at v6.5.0 | Yes |
+| C7 | By default, workflow runs from first-time contributors need approval; someone with an earlier merged change does not. | https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository | Yes |
+| C8 | Gradle dependency verification covers libraries, plugins and their metadata; first generation trusts what is in the repositories; old entries accumulate; source files can be exempted. Generated offline in a scratch copy of `cb48e1c` for the CI command: 454 components, 741 files, 3,140 lines. It lists only the macOS `aapt2` jar, and the build fails when the entry for the `aapt2` jar in use is missing. | https://docs.gradle.org/9.6.0/userguide/dependency_verification.html and local runs | Yes. Failure on Linux is inferred from this; the sync problem in Android Studio was not reproduced |
