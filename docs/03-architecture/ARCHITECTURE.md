@@ -56,7 +56,7 @@ scripts/check-no-internet.sh app/build/outputs/apk/debug/app-debug.apk
 ./gradlew --no-daemon :app:connectedDebugAndroidTest   # needs a running emulator
 ```
 
-`connectedDebugAndroidTest` adds and removes one item in the app's real storage.
+**Warning:** `connectedDebugAndroidTest` uninstalls the app from the emulator or device when it finishes, which deletes the app's stored list (checked on the API 37 emulator, 2026-12-25). Do not run it on a device that holds a list you want to keep. During the run, one test also adds and removes an item in the app's real storage.
 
 ## Not covered
 

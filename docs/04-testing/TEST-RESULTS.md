@@ -59,16 +59,7 @@ The repository tests confirm the assumption in ADR-001 that DataStore reads agai
 - In landscape with the keyboard open the input text was cut off; vertical spacing is now reduced on very short screens, and with the keyboard open the input row is laid out first.
 - Code review: two screens each held their own list, so one could overwrite the other's saved items. There is now one list per process.
 
-## After APR-017 (short-screen add) and the backup and test-data tests
-
-The automated table above describes the code before this change. As first committed (`7b490d0` to `009773c`), before the emulator was free; the two "not run" rows were run later, see the APR-018 section:
-
-| Set | Result |
-|---|---|
-| Format check, lint (same 4 warnings), debug build, instrumented test build | pass |
-| JVM tests (42, including the new manifest backup test) | pass; the backup test was checked to fail with `allowBackup="true"` |
-| Emulator tests (16: the 13 above, 2 for the short-screen add, 1 for the installed backup flag) | **not run**: an emulator opened from Android Studio was in use and was left alone |
-| Short-screen add on the emulator (keyboard closes, new item shown) | **not run**, same reason |
+## Manual rerun before APR-017
 
 2026-12-24, debug APK built clean from `e4e1ed9` (app code unchanged since `d63a2d2`), same emulator. All passed.
 
@@ -82,6 +73,17 @@ The automated table above describes the code before this change. As first commit
 | Real read failure (file made unreadable) | pass: load notice, stored item kept and merged on the next add, still there after relaunch |
 | Real write failure (directory made read-only) | pass: save notice, file unchanged; cleared by the next save, all items stored |
 | Rotation to landscape and back | pass: list and typed text unchanged |
+
+## After APR-017 (short-screen add) and the backup and test-data tests
+
+The automated table above describes the code before this change. As first committed (`7b490d0` to `009773c`), before the emulator was free; the two "not run" rows were run later, see the APR-018 section:
+
+| Set | Result |
+|---|---|
+| Format check, lint (same 4 warnings), debug build, instrumented test build | pass |
+| JVM tests (42, including the new manifest backup test) | pass; the backup test was checked to fail with `allowBackup="true"` |
+| Emulator tests (16: the 13 above, 2 for the short-screen add, 1 for the installed backup flag) | **not run**: an emulator opened from Android Studio was in use and was left alone |
+| Short-screen add on the emulator (keyboard closes, new item shown) | **not run**, same reason |
 
 ## When the other manual rows were run
 
@@ -110,3 +112,27 @@ Same emulator. Full command set from clean, then the JVM tests again with the bu
 | Add, toggle, delete on an empty install, each followed by force-stop and relaunch | pass |
 
 Found and fixed: with the input not focused, the keyboard opened after the list had scrolled and covered the new item. The list now follows the new item for one second after an add, while the keyboard opens. No automated test covers this case. Toggle and delete end the following at once.
+
+## After APR-019 (short screens: add with the keyboard closed, and delete), on `a6eb3a7`
+
+2026-12-25, same emulator. Full command set from clean with the build cache off.
+
+| Set | Result |
+|---|---|
+| Format check, lint (same 4 warnings), debug build | pass |
+| JVM tests | 42 pass |
+| Emulator tests: screen (14), short screen (6), activity recreation (1), installed backup flag (1) | 22 pass |
+| The new tests for the late keyboard, delete on a short screen and drag, run against the previous screen code | all 3 fail, as they should |
+| INTERNET permission check | pass |
+
+| Check by hand, list of 50 items | Result |
+|---|---|
+| Before the fix (`78284ad`): landscape, keyboard closed, input not focused, Add | problem confirmed: the keyboard opened and hid the list with the new item |
+| Same case after the fix, then an add with the keyboard open, then an add with the input focused and the keyboard closed | pass: keyboard closed, all three items visible; tapping the input still opens the keyboard |
+| Landscape, keyboard closed: delete | pass: keyboard stays closed, list visible |
+| Portrait, keyboard closed: delete | pass: input focused and keyboard opens, as before |
+| Portrait: add with the input not focused | pass: new item visible above the keyboard |
+
+Also fixed: dragging the list now stops it from following a new item, and the follow uses the list as it is at the time of scrolling. No test covers the second point.
+
+"Short screen" for delete means less than 480dp of height without the keyboard. The connected tests uninstall the app afterwards (checked on this run), which deletes its stored list.
