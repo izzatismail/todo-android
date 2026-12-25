@@ -1,6 +1,6 @@
 # DESIGN — TODO-AND
 
-Status: **APPROVED v1 (APR-010, 2026-12-24)**
+Status: **APPROVED v1 (APR-010, 2026-12-24)**, amended by APR-017, APR-018 and APR-019 (section 4)
 Task: TASK-003 · Role: Product Designer · Version 1 · 2026-12-21
 Basis: approved PRD v1 (APR-009) and the approved web design (TODO-WEB DESIGN v1), adapted to Android.
 Legend: [A] approved requirement · [P] proposed design choice · [V] verified by calculation · [U] unknown
@@ -48,10 +48,13 @@ Same minimalist language as the web pilot: one column, generous whitespace, one 
 
 ## 4. Interaction [P]
 - The keyboard action key ("Done") adds the item; the input is cleared and keeps focus.
+- Exception (APR-017, 2026-12-24): when there is so little height that the list is left out while the keyboard is open (a landscape phone), a successful add closes the keyboard and scrolls the list to the new item. A rejected add keeps focus and the keyboard. Other layouts keep the keyboard open.
+- In every layout a successful add scrolls the list to the new item (APR-018, 2026-12-24). A rejected add, loading, toggling and deleting do not scroll.
+- APR-019 (2026-12-25): if the keyboard opens after an add and would hide the list (adding on a landscape phone with the keyboard closed), it is closed, once, so the new item stays visible. Dragging the list stops it from following the new item.
 - Empty or whitespace-only input: nothing is added, the input keeps focus (FR-5); no dialog.
 - Typing beyond 200 characters is not accepted (FR-7); the text is not silently cut after entry.
 - Tapping the checkbox or the item text toggles completion (FR-2).
-- Delete via "×" (FR-3); afterwards focus returns to the input.
+- Delete via "×" (FR-3); afterwards focus returns to the input, except where the keyboard would hide the list (APR-019: less than 480dp of height without the keyboard, such as a landscape phone); there focus is not moved and the keyboard does not open.
 - Notices (FR-9, FR-10), muted small text under the list heading: "Saved items could not be loaded." and "Changes could not be saved."; both clear on the next successful save (same wording and rules as the approved web design).
 - Rotation (NFR-4/AC-10): list and typed text are unchanged.
 
